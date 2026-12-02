@@ -9,8 +9,21 @@
  const fieldset=form.querySelector('fieldset');
  const password=document.getElementById('new-password');
  const confirmation=document.getElementById('confirm-password');
+ const requestForm=document.getElementById('request-form');
+ const requestEmail=document.getElementById('request-email');
  const ready=/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(config.url)&&config.publishableKey;
- if(!token||!ready){status.textContent='Please open a fresh password recovery email to use this page.';return;}
+ requestForm.onsubmit=async e=>{
+  e.preventDefault();
+  const button=requestForm.querySelector('button');
+  button.disabled=true;
+  try{
+   await fetch(config.url+'/auth/v1/recover',{method:'POST',headers:{apikey:config.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({email:requestEmail.value.trim()}),credentials:'omit'});
+   requestForm.hidden=true;status.textContent='If that email has a sanctuary account, a reset link is on its way. Check your inbox and spam folder, then open it on this device.';
+  }catch{status.textContent='The connection was interrupted. Please try again.';}
+  finally{button.disabled=false;}
+ };
+ if(!ready){status.textContent='Please open a fresh password recovery email to use this page.';return;}
+ if(!token){form.hidden=true;requestForm.hidden=false;status.textContent='Enter your email to get a password reset link.';return;}
  async function start(){
   try {
    const response=await fetch(config.url+'/auth/v1/user',{headers:{apikey:config.publishableKey,Authorization:'Bearer '+token},cache:'no-store',credentials:'omit'});
@@ -31,6 +44,6 @@
    token=null;
   }catch{status.textContent='The connection was interrupted. Please request a fresh recovery email before trying again.';token=null;form.reset();}
  };
- window.addEventListener('pageshow',e=>{if(e.persisted){token=null;form.reset();fieldset.disabled=true;status.textContent='Please open a fresh recovery email.';}});
+ window.addEventListener('pageshow',e=>{if(e.persisted){token=null;form.reset();fieldset.disabled=true;form.hidden=true;requestForm.hidden=false;status.textContent='Enter your email to get a password reset link.';}});
  start();
 })();
