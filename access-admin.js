@@ -1,5 +1,14 @@
 (() => {
  'use strict';
+ document.querySelectorAll('.pwd-toggle').forEach(btn=>{
+  btn.onclick=()=>{
+   const input=document.getElementById(btn.dataset.target);
+   const show=input.type==='password';
+   input.type=show?'text':'password';
+   btn.textContent=show?'Hide':'Show';
+   btn.setAttribute('aria-pressed',String(show));
+  };
+ });
  const $ = id => document.getElementById(id), config = window.PORTAL_CONFIG;
  let token='', generation=0, timer, busy=false;
  const status = message => { $('admin-status').textContent=message; };
