@@ -4,6 +4,15 @@ const mb=document.querySelector('.menu-btn'),mm=document.getElementById('mm');
 if(mb){mb.addEventListener('click',()=>{const o=mm.classList.toggle('open');mb.setAttribute('aria-expanded',o);mb.textContent=o?'Close':'Menu'})}
 const here=location.pathname.replace(/\/$/,'');document.querySelectorAll('.nav ul a').forEach(a=>{if(a.getAttribute('href')===here)a.setAttribute('aria-current','page')});
 
+// Generic dialog openers (e.g. slide-deck viewers)
+document.querySelectorAll('[data-open-dialog]').forEach(btn=>{
+ btn.addEventListener('click',()=>{const dialog=document.getElementById(btn.dataset.openDialog);if(dialog)dialog.showModal();});
+});
+document.querySelectorAll('dialog').forEach(dialog=>{
+ dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
+ dialog.querySelectorAll('[data-close-dialog]').forEach(btn=>btn.addEventListener('click',()=>dialog.close()));
+});
+
 // Keep the complete stories available when JavaScript is unavailable.
 const stories=document.getElementById('stories');
 if(stories){
