@@ -303,10 +303,10 @@
   const box=$('assessment-preview');box.replaceChildren();box.hidden=false;
   const heading=document.createElement('h4');heading.textContent=$('meta-title').value||'Untitled assessment';box.append(heading);
   const instructions=document.createElement('p');instructions.textContent=$('meta-instructions').value;box.append(instructions);
-  for(const q of questions){
-   const p=document.createElement('p');p.style.fontWeight='600';p.textContent=q.question_text||'(no question text yet)';box.append(p);
+  questions.forEach((q,qi)=>{
+   const p=document.createElement('p');p.style.fontWeight='600';p.textContent=`Question ${qi+1}. ${q.question_text||'(no question text yet)'}`;box.append(p);
    const ul=document.createElement('ul');for(const c of q.choices){const li=document.createElement('li');li.textContent=c.choice_text||'(empty choice)';ul.append(li);}box.append(ul);
-  }
+  });
  };
  async function saveQuestions(publish){
   if(!currentAssessment){throw new Error('Save the assessment details first.');}

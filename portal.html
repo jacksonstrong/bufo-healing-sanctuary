@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..700,100;1,9..144,300..600,100&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="/portal.css">
+<link rel="stylesheet" href="/assessment-template.css">
 <meta name="referrer" content="no-referrer">
 </head>
 <body>
@@ -80,7 +81,8 @@
   <p id="assessments-empty" hidden>You are not yet assigned to a training program for assessments. Contact Marla if you expect to see assessments&nbsp;here.</p>
   <ul id="assessment-list" class="guest-list"></ul>
  </div>
- <div id="assessment-take" hidden aria-labelledby="take-title">
+ <div id="assessment-take" class="assessment-template" hidden aria-labelledby="take-title">
+  <img class="logo-mark" src="/img/logo.png" width="1536" height="1024" alt="Bufo Healing Sanctuary logo">
   <h2 id="take-title" tabindex="-1"></h2>
   <p id="take-chapter"></p>
   <p id="take-instructions"></p>
@@ -91,8 +93,10 @@
    <div class="actions"><button id="submit-assessment" class="btn btn-ember" type="submit">Submit Assessment</button><button id="cancel-assessment" class="btn btn-ghost" type="button">Back to&nbsp;list</button></div>
   </form>
  </div>
- <div id="assessment-result" hidden aria-labelledby="result-title">
+ <div id="assessment-result" class="assessment-template" hidden aria-labelledby="result-title">
+  <img class="logo-mark" src="/img/logo.png" width="1536" height="1024" alt="Bufo Healing Sanctuary logo">
   <h2 id="result-title" tabindex="-1"></h2>
+  <div class="result-score" id="result-score"></div>
   <div class="panel" id="result-summary"></div>
   <div id="result-incorrect"></div>
   <div class="panel" id="result-message"></div>
@@ -179,6 +183,6 @@
 
 <script src="/site.js"></script>
 <script src="/portal-config.js"></script>
-<script src="/portal.js?v=3"></script>
+<script src="/portal.js?v=4"></script>
 </body>
 </html>

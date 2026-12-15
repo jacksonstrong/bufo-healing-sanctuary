@@ -99,21 +99,28 @@
   $('take-instructions').textContent=data.assessment.instructions||'';
   $('take-progress').textContent=`${data.questions.length} question${data.questions.length===1?'':'s'}. A score of ${data.assessment.passing_percent}% or higher is needed to pass.`;
   const container=$('assessment-questions');container.replaceChildren();
-  for(const q of data.questions){
+  data.questions.forEach((q,qi)=>{
    const fieldset=document.createElement('fieldset');fieldset.className='question-block';
-   const legend=document.createElement('legend');legend.textContent=q.question_text;fieldset.append(legend);
+   const legend=document.createElement('legend');
+   const number=document.createElement('span');number.className='question-number';number.textContent=`Question ${qi+1} of ${data.questions.length}`;
+   const text=document.createElement('span');text.className='question-text';text.textContent=q.question_text;
+   legend.append(number,text);fieldset.append(legend);
    for(const c of q.choices){
     const wrap=document.createElement('label');wrap.className='choice-label';
     const radio=document.createElement('input');radio.type='radio';radio.name=`q_${q.id}`;radio.value=c.id;radio.required=true;
     wrap.append(radio,document.createTextNode(c.choice_text));fieldset.append(wrap);
    }
    container.append(fieldset);
-  }
+  });
   setAssessmentMode(true);show('assessment-take',true);show('assessment-result',false);
   $('take-title').focus();status('Assessment opened. Answer every question, then submit.');
  }
  function renderResult(result,assessmentTitle,chapter){
   $('result-title').textContent=result.passed?'Assessment Passed':'Assessment Not Yet Passed';
+  const score=$('result-score');score.replaceChildren();
+  const bigPercent=document.createElement('div');bigPercent.className='big-percent';bigPercent.textContent=`${result.percent}%`;
+  const pill=document.createElement('span');pill.className=`status-pill ${result.passed?'passed':'retake'}`;pill.textContent=result.passed?'Passed':'Retake Required';
+  score.append(bigPercent,pill);
   const summary=$('result-summary');summary.replaceChildren();
   for(const [label,value] of [
    ['Assessment',`${assessmentTitle}${chapter?' ('+chapter+')':''}`],
@@ -124,12 +131,13 @@
    ['Submitted',new Date(result.submitted_at).toLocaleString()],
   ]){const p=document.createElement('p');p.textContent=`${label}: ${value}`;summary.append(p);}
   const incorrect=$('result-incorrect');incorrect.replaceChildren();
-  const wrong=result.questions.filter(q=>!q.was_correct);
+  const wrong=result.questions.map((q,qi)=>({...q,number:qi+1})).filter(q=>!q.was_correct);
   if(wrong.length){
    const h=document.createElement('h3');h.textContent='Questions answered incorrectly';incorrect.append(h);
    for(const q of wrong){
     const p=document.createElement('p');
-    p.textContent=q.correct_choice_text?`${q.question_text} (Correct answer: ${q.correct_choice_text})`:q.question_text;
+    const number=document.createElement('span');number.className='question-number';number.textContent=`Question ${q.number}`;
+    p.append(number,document.createTextNode(q.correct_choice_text?`${q.question_text} (Correct answer: ${q.correct_choice_text})`:q.question_text));
     incorrect.append(p);
    }
   }

@@ -1,0 +1,48 @@
+/* Centralized assessment design template.
+   Every assessment a facilitator takes, and every results page, is built
+   from the same two containers in portal.html (#assessment-take and
+   #assessment-result), both wrapped in class="assessment-template". This
+   file is the ONE place that controls how every assessment looks: change
+   a value here and it applies to every assessment automatically, with
+   nothing to edit per assessment.
+
+   It works by locally overriding the site's existing color variables
+   (defined in styles.css) only inside .assessment-template. Every shared
+   component already used elsewhere on the site - .panel, .btn-ember,
+   .btn-ghost, .eyebrow, headings - picks up these values automatically,
+   so the rest of the Facilitator Portal (guest tracker, membership dues)
+   is unaffected. */
+.assessment-template{
+ --pine:#122A4D; --pine-deep:#0B1B33;
+ --ember:#A9872E; --ember-deep:#8A6D22;
+ --bone:#FBF8F0; --sand:#F1E7CC; --sand-deep:#E6D6A9;
+ --ink:#15202E; --ink-soft:#3C4A5C;
+ --clay:#D8B873; --line:rgba(18,42,77,.18);
+ background:var(--bone);color:var(--ink);
+ padding:clamp(20px,4vw,36px);border-radius:var(--r);border:1px solid var(--line);margin:24px 0;
+}
+.assessment-template .logo-mark{display:block;margin:0 auto 20px;width:72px;height:auto}
+.assessment-template h2{text-align:center;margin-bottom:6px}
+.assessment-template > p{text-align:center}
+
+.assessment-template .question-block{border:0;padding:0;margin-top:30px;padding-top:26px;border-top:1px solid var(--line)}
+.assessment-template .question-block:first-of-type{border-top:0;padding-top:0;margin-top:22px}
+.assessment-template .question-block legend{padding:0;display:block;width:100%}
+.assessment-template .question-number{display:block;font:600 14px/1.4 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--ember);margin-bottom:6px}
+.assessment-template .question-text{font-family:var(--serif);font-size:clamp(19px,2.2vw,23px);line-height:1.3;color:var(--ink)}
+
+.assessment-template .choice-label{display:flex;align-items:center;gap:14px;margin:14px 0;font-weight:400;font-size:17px;cursor:pointer}
+.assessment-template .choice-label input[type=radio]{appearance:none;-webkit-appearance:none;width:26px;height:26px;min-width:26px;margin:0;border-radius:50%;border:2px solid var(--pine);background:var(--bone);position:relative;cursor:pointer;flex-shrink:0}
+.assessment-template .choice-label input[type=radio]:checked{border-color:var(--ember);background:var(--ember)}
+.assessment-template .choice-label input[type=radio]:checked::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--bone)}
+.assessment-template .choice-label input[type=radio]:focus-visible{outline:3px solid var(--ember);outline-offset:3px}
+
+.assessment-template .result-score{text-align:center;padding:10px 0 4px}
+.assessment-template .result-score .big-percent{font-family:var(--serif);font-size:clamp(48px,8vw,72px);line-height:1;color:var(--pine)}
+.assessment-template .result-score .status-pill{display:inline-block;margin-top:10px;padding:8px 20px;border-radius:999px;font-weight:600;font-size:14px;letter-spacing:.06em;text-transform:uppercase}
+.assessment-template .result-score .status-pill.passed{background:var(--sand);color:var(--pine)}
+.assessment-template .result-score .status-pill.retake{background:var(--ember);color:var(--bone)}
+.assessment-template #result-incorrect p{padding:12px 0;border-bottom:1px solid var(--line);font-size:17px}
+.assessment-template #result-incorrect .question-number{display:inline;margin-right:8px}
+
+@media(max-width:640px){.assessment-template .choice-label{font-size:17px}}
