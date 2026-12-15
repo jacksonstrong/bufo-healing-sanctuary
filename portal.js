@@ -202,7 +202,8 @@
   try{session=await request('/auth/v1/verify','POST',{email:pendingEmail,token:$('code').value.trim(),type:'email'},false);}finally{$('code').value='';}
   token=session.access_token;
   try{
-   const profiles=await request('/rest/v1/facilitators?select=name,active');
+   const authUser=await request('/auth/v1/user');
+   const profiles=await request(`/rest/v1/facilitators?select=name,active&id=eq.${authUser.id}`);
    if(profiles.length!==1 || !profiles[0].active)throw new Error('Your facilitator access is not active. Please contact Marla.');
    $('account-name').textContent=profiles[0].name;
    await loadGuests();await loadAssessments();show('login',false);show('workspace',true);
