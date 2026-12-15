@@ -172,7 +172,7 @@ create policy admin_reads_all_facilitators on public.facilitators for select to 
 create view public.my_assessment_progress with (security_invoker = true) as
  select a.id as assessment_id, a.program_id, p.name as program_name, a.slug, a.title, a.chapter, a.passing_percent,
   count(att.id)::int as attempts,
-  coalesce((
+  coalesce(
    (select count(distinct q.id) from public.assessment_questions q
     where q.assessment_id = a.id and q.active
     and exists(select 1 from public.assessment_answers ans2
@@ -180,7 +180,7 @@ create view public.my_assessment_progress with (security_invoker = true) as
      where att2.assessment_id = a.id and att2.facilitator_id = f.id and ans2.question_id = q.id and ans2.is_correct))::numeric
    / nullif((select count(*) from public.assessment_questions q2 where q2.assessment_id = a.id and q2.active), 0) * 100
   , 0) as highest_percent,
-  coalesce((
+  coalesce(
    (select count(distinct q.id) from public.assessment_questions q
     where q.assessment_id = a.id and q.active
     and exists(select 1 from public.assessment_answers ans2
