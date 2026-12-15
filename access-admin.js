@@ -76,7 +76,7 @@
   try{
    const user=await request('/auth/v1/user');
    if(user.id!=='ee5f61fc-bb15-4da6-86fa-f0d45724f33a')throw new Error('Only Marla can manage access.');
-   await load();await loadPrograms();await loadAssessmentList();
+   await load();await loadPrograms();await loadAssessmentList();await loadFacilitatorRoster();
    $('admin-login').hidden=true;$('admin-workspace').hidden=false;
    timer=setTimeout(()=>{clear();status('Your session ended. Please sign in again.');},Math.max(0,session.expires_in-30)*1000);
    status('Welcome, Marla. Your access decisions are ready.');
@@ -111,6 +111,17 @@
    if([...select.options].some(o=>o.value===previous))select.value=previous;
   }
  }
+ async function loadFacilitatorRoster(){
+  const rows=await call('/rest/v1/facilitators?select=name,active,assessment_programs(name)&order=name.asc&limit=1000','GET');
+  $('facilitator-roster').replaceChildren();
+  if(!rows.length){$('facilitator-roster').textContent='No facilitators yet.';return;}
+  for(const r of rows){
+   const p=document.createElement('p');
+   const program=r.assessment_programs?r.assessment_programs.name:'Not assigned to a program';
+   p.textContent=`${r.name} — ${program}${r.active?'':' (inactive)'}`;
+   $('facilitator-roster').append(p);
+  }
+ }
  $('program-form').onsubmit=event=>{event.preventDefault();action(async()=>{
   const name=$('program-name').value.trim();if(!name)throw new Error('Enter a program name.');
   await call('/rest/v1/assessment_programs','POST',{name,slug:slugify(name)});
@@ -121,6 +132,7 @@
   if(!program_id)throw new Error('Add a training program first.');
   const result=await call('/rest/v1/rpc/admin_set_facilitator_program','POST',{p_email:email,p_program_id:program_id});
   $('assign-result').textContent=result;status('Assignment saved.');
+  await loadFacilitatorRoster();
  });};
 
  function assessmentLink(a){
