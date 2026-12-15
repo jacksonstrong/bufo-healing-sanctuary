@@ -97,12 +97,15 @@
   $('take-title').textContent=data.assessment.title;
   $('take-chapter').textContent=data.assessment.chapter||'';
   $('take-instructions').textContent=data.assessment.instructions||'';
-  $('take-progress').textContent=`${data.questions.length} question${data.questions.length===1?'':'s'}. A score of ${data.assessment.passing_percent}% or higher is needed to pass.`;
+  const isPartial=data.questions.length<data.assessment.total_questions;
+  $('take-progress').textContent=isPartial
+   ?`This is a retake. Only the ${data.questions.length} question${data.questions.length===1?'':'s'} you have not yet answered correctly are shown below. A cumulative score of ${data.assessment.passing_percent}% or higher across all ${data.assessment.total_questions} questions is needed to pass.`
+   :`${data.questions.length} question${data.questions.length===1?'':'s'}. A score of ${data.assessment.passing_percent}% or higher is needed to pass.`;
   const container=$('assessment-questions');container.replaceChildren();
-  data.questions.forEach((q,qi)=>{
+  data.questions.forEach(q=>{
    const fieldset=document.createElement('fieldset');fieldset.className='question-block';
    const legend=document.createElement('legend');
-   const number=document.createElement('span');number.className='question-number';number.textContent=`Question ${qi+1} of ${data.questions.length}`;
+   const number=document.createElement('span');number.className='question-number';number.textContent=`Question ${q.number} of ${data.assessment.total_questions}`;
    const text=document.createElement('span');text.className='question-text';text.textContent=q.question_text;
    legend.append(number,text);fieldset.append(legend);
    for(const c of q.choices){
@@ -131,7 +134,7 @@
    ['Submitted',new Date(result.submitted_at).toLocaleString()],
   ]){const p=document.createElement('p');p.textContent=`${label}: ${value}`;summary.append(p);}
   const incorrect=$('result-incorrect');incorrect.replaceChildren();
-  const wrong=result.questions.map((q,qi)=>({...q,number:qi+1})).filter(q=>!q.was_correct);
+  const wrong=result.questions.filter(q=>!q.was_correct);
   if(wrong.length){
    const h=document.createElement('h3');h.textContent='Questions answered incorrectly';incorrect.append(h);
    for(const q of wrong){

@@ -166,18 +166,35 @@ create policy admin_reads_all_facilitators on public.facilitators for select to 
 -- security_invoker is essential here: without it, this view would run as
 -- its owner (which bypasses row security) and leak every facilitator's
 -- scores to every other facilitator.
+-- highest_percent and passed_ever are cumulative: a question counts once
+-- it has ever been answered correctly in any attempt, since retakes only
+-- re-ask previously-missed questions (see get_assessment_for_facilitator).
 create view public.my_assessment_progress with (security_invoker = true) as
  select a.id as assessment_id, a.program_id, p.name as program_name, a.slug, a.title, a.chapter, a.passing_percent,
   count(att.id)::int as attempts,
-  max(att.percent) as highest_percent,
-  coalesce(bool_or(att.passed), false) as passed_ever,
+  coalesce((
+   (select count(distinct q.id) from public.assessment_questions q
+    where q.assessment_id = a.id and q.active
+    and exists(select 1 from public.assessment_answers ans2
+     join public.assessment_attempts att2 on att2.id = ans2.attempt_id
+     where att2.assessment_id = a.id and att2.facilitator_id = f.id and ans2.question_id = q.id and ans2.is_correct))::numeric
+   / nullif((select count(*) from public.assessment_questions q2 where q2.assessment_id = a.id and q2.active), 0) * 100
+  , 0) as highest_percent,
+  coalesce((
+   (select count(distinct q.id) from public.assessment_questions q
+    where q.assessment_id = a.id and q.active
+    and exists(select 1 from public.assessment_answers ans2
+     join public.assessment_attempts att2 on att2.id = ans2.attempt_id
+     where att2.assessment_id = a.id and att2.facilitator_id = f.id and ans2.question_id = q.id and ans2.is_correct))::numeric
+   / nullif((select count(*) from public.assessment_questions q2 where q2.assessment_id = a.id and q2.active), 0) * 100
+   >= a.passing_percent, false) as passed_ever,
   max(att.submitted_at) as last_submitted_at
  from public.assessments a
  join public.assessment_programs p on p.id = a.program_id
  join public.facilitators f on f.program_id = a.program_id and f.id = auth.uid() and f.active
  left join public.assessment_attempts att on att.assessment_id = a.id and att.facilitator_id = f.id
  where a.status = 'published'
- group by a.id, a.program_id, p.name, a.slug, a.title, a.chapter, a.passing_percent;
+ group by a.id, a.program_id, p.name, a.slug, a.title, a.chapter, a.passing_percent, f.id;
 grant select on public.my_assessment_progress to authenticated;
 
 -- Flattened attempt listing for Marla's submissions review and CSV export.
@@ -194,13 +211,18 @@ create view public.assessment_attempt_details with (security_invoker = true) as
 grant select on public.assessment_attempt_details to authenticated;
 
 -- Returns one published assessment's questions and choices for the signed
--- in facilitator to take. Never includes is_correct.
+-- in facilitator to take. Never includes is_correct. On a retake, only
+-- returns questions the facilitator has never answered correctly yet; if
+-- every question has already been answered correctly (nothing left to
+-- retake), falls back to the full set so a review/re-take still works.
 create function public.get_assessment_for_facilitator(p_assessment_id uuid)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
  a public.assessments;
  fac public.facilitators;
  result jsonb;
+ total_active int;
+ to_ask_count int;
 begin
  select * into fac from public.facilitators where id = auth.uid();
  if fac.id is null or not fac.active then
@@ -211,17 +233,31 @@ begin
  if fac.program_id is distinct from a.program_id then
   raise exception 'This assessment is not part of your assigned training program.' using errcode = '42501';
  end if;
+
+ select count(*) into total_active from public.assessment_questions where assessment_id = a.id and active;
+ select count(*) into to_ask_count from public.assessment_questions q
+  where q.assessment_id = a.id and q.active
+  and not exists(select 1 from public.assessment_answers ans
+   join public.assessment_attempts att on att.id = ans.attempt_id
+   where att.assessment_id = a.id and att.facilitator_id = fac.id and ans.question_id = q.id and ans.is_correct);
+
  select jsonb_build_object(
   'assessment', jsonb_build_object('id', a.id, 'title', a.title, 'chapter', a.chapter,
-   'instructions', a.instructions, 'passing_percent', a.passing_percent),
+   'instructions', a.instructions, 'passing_percent', a.passing_percent, 'total_questions', total_active),
   'questions', coalesce(jsonb_agg(jsonb_build_object(
-    'id', q.id, 'question_text', q.question_text, 'question_type', q.question_type,
+    'id', q.id, 'number', qn.qnum, 'question_text', q.question_text, 'question_type', q.question_type,
     'choices', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'choice_text', c.choice_text)
       order by case when a.randomize_choices then random() else c.position end), '[]'::jsonb)
      from public.assessment_choices c where c.question_id = q.id and c.active)
-   ) order by q.position), '[]'::jsonb)
+   ) order by qn.qnum), '[]'::jsonb)
  ) into result
- from public.assessment_questions q where q.assessment_id = a.id and q.active;
+ from public.assessment_questions q
+ join (select id, row_number() over (order by position) as qnum
+       from public.assessment_questions where assessment_id = a.id and active) qn on qn.id = q.id
+ where q.assessment_id = a.id and q.active
+ and (to_ask_count = 0 or not exists(select 1 from public.assessment_answers ans
+   join public.assessment_attempts att on att.id = ans.attempt_id
+   where att.assessment_id = a.id and att.facilitator_id = fac.id and ans.question_id = q.id and ans.is_correct));
  return result;
 end $$;
 revoke all on function public.get_assessment_for_facilitator(uuid) from public, anon;
@@ -257,14 +293,21 @@ begin
   where assessment_id = a.id and facilitator_id = fac.id and client_token = p_client_token;
  if existing_id is not null then return public.get_attempt_result(existing_id); end if;
 
- select count(*) into total from public.assessment_questions where assessment_id = a.id and active;
- if total = 0 then raise exception 'This assessment has no questions yet.' using errcode = '42501'; end if;
+ if not exists(select 1 from public.assessment_questions where assessment_id = a.id and active) then
+  raise exception 'This assessment has no questions yet.' using errcode = '42501';
+ end if;
 
+ -- total is however many questions were actually presented in this attempt
+ -- (the full set on a first attempt, or just the previously-missed ones on
+ -- a retake) -- not necessarily every question in the assessment.
  select jsonb_array_length(p_answers) into answered;
- if answered is distinct from total
-  or (select count(distinct e->>'question_id') from jsonb_array_elements(p_answers) e) <> total then
+ if answered is null or answered = 0 then
+  raise exception 'Please answer every question before submitting.' using errcode = '22023';
+ end if;
+ if (select count(distinct e->>'question_id') from jsonb_array_elements(p_answers) e) <> answered then
   raise exception 'Please answer every question exactly once before submitting.' using errcode = '22023';
  end if;
+ total := answered;
 
  if exists(
   select 1 from jsonb_array_elements(p_answers) e
@@ -299,12 +342,23 @@ grant execute on function public.submit_assessment_attempt(uuid, jsonb, uuid) to
 -- Rebuilds the results view for one past attempt (used right after
 -- submitting, and again later from attempt history). Only the facilitator
 -- who took it, or Marla, can call this for a given attempt.
+-- percent/correct_count/total_questions/passed reflect the facilitator's
+-- CUMULATIVE standing on this assessment (every question ever answered
+-- correctly, across every attempt), not just this one attempt's own small
+-- subset -- that's what "Passed" vs "Retake Required" should be judged
+-- against. Each listed question's "number" is its stable position among
+-- every active question in the assessment, so it stays correct even when
+-- this attempt only covers a handful of previously-missed questions.
 create function public.get_attempt_result(p_attempt_id uuid)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
  att public.assessment_attempts;
  a public.assessments;
  result jsonb;
+ total_active int;
+ mastered_ct int;
+ cum_pct numeric;
+ cum_pass boolean;
 begin
  select * into att from public.assessment_attempts where id = p_attempt_id;
  if att.id is null then raise exception 'That result could not be found.' using errcode = '42501'; end if;
@@ -313,21 +367,32 @@ begin
  end if;
  select * into a from public.assessments where id = att.assessment_id;
 
+ select count(*) into total_active from public.assessment_questions where assessment_id = a.id and active;
+ select count(distinct q.id) into mastered_ct from public.assessment_questions q
+  where q.assessment_id = a.id and q.active
+  and exists(select 1 from public.assessment_answers ans2
+   join public.assessment_attempts att2 on att2.id = ans2.attempt_id
+   where att2.assessment_id = a.id and att2.facilitator_id = att.facilitator_id and ans2.question_id = q.id and ans2.is_correct);
+ cum_pct := case when total_active = 0 then 0 else round(mastered_ct * 100.0 / total_active, 2) end;
+ cum_pass := total_active > 0 and (mastered_ct::numeric / total_active * 100) >= a.passing_percent;
+
  select jsonb_build_object(
   'attempt_id', att.id, 'assessment_id', a.id, 'assessment_title', a.title, 'chapter', a.chapter,
-  'percent', att.percent, 'correct_count', att.correct_count, 'total_questions', att.total_questions,
-  'passing_percent', a.passing_percent, 'passed', att.passed, 'attempt_number', att.attempt_number,
+  'percent', cum_pct, 'correct_count', mastered_ct, 'total_questions', total_active,
+  'passing_percent', a.passing_percent, 'passed', cum_pass, 'attempt_number', att.attempt_number,
   'submitted_at', att.submitted_at,
   'questions', coalesce(jsonb_agg(jsonb_build_object(
-    'question_id', q.id, 'question_text', q.question_text, 'was_correct', ans.is_correct,
+    'question_id', q.id, 'number', qn.qnum, 'question_text', q.question_text, 'was_correct', ans.is_correct,
     'your_choice_text', yc.choice_text,
     'correct_choice_text', case when a.reveal_correct_answers then cc.choice_text else null end
-   ) order by q.position), '[]'::jsonb)
+   ) order by qn.qnum), '[]'::jsonb)
  ) into result
  from public.assessment_answers ans
  join public.assessment_questions q on q.id = ans.question_id
  join public.assessment_choices yc on yc.id = ans.choice_id
  left join public.assessment_choices cc on cc.question_id = q.id and cc.is_correct
+ join (select id, row_number() over (order by position) as qnum
+       from public.assessment_questions where assessment_id = a.id and active) qn on qn.id = q.id
  where ans.attempt_id = att.id;
 
  return result;
