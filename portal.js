@@ -3,6 +3,8 @@
  const $ = id => document.getElementById(id);
  const config = window.PORTAL_CONFIG || {};
  let token = '', guests = [], selected = null, expiry, entryId = null, editingId = null, extraMedicines = [], busy = false, sessionVersion = 0, pendingEmail = '';
+ let myAssessments = [], currentTake = null, takeClientToken = '';
+ const deepLinkChapter = new URLSearchParams(location.search).get('chapter');
  const status = message => { $('status').textContent = message; };
  const show = (id, yes) => { $(id).hidden = !yes; };
  const value = name => $('entry-form').elements.namedItem(name).value.trim();
@@ -22,11 +24,13 @@
  }
  function clearSession() {
   sessionVersion++; token=''; guests=[]; selected=null; entryId=null; pendingEmail=''; clearTimeout(expiry);
+  myAssessments=[]; currentTake=null; takeClientToken='';
   resetEntry(); $('guest-form').reset(); $('code').value=''; $('search').value='';
   $('guest-list').replaceChildren(); $('history').replaceChildren(); $('account-name').textContent='';
-  $('guest-title').textContent=''; $('guest-form').reset();
+  $('guest-title').textContent=''; $('guest-form').reset(); $('assessment-list').replaceChildren();
   show('email-form',true);show('code-form',false);
   show('workspace',false);show('guest-record',false);show('login',true);
+  show('assessment-take',false);show('assessment-result',false);setAssessmentMode(false);
  }
  async function request(path, method='GET', data, authenticated=true) {
   if (!configured || (authenticated && !token)) throw new Error('Please sign in to continue.');
@@ -67,6 +71,98 @@
   $('guest-count').textContent=matches.length?`${matches.length} guest${matches.length===1?'':'s'} found.`:'No guests found. Add a guest to begin.';
  }
  async function loadGuests(){guests=await request('/rest/v1/guests?select=id,name&order=name.asc&limit=1000');renderGuests();}
+
+ function setAssessmentMode(active){
+  show('assessments-panel',!active);show('school-classroom',!active);show('trainer-documents',!active);
+  show('guests-panel',!active);show('guest-record',false);show('dues-section',!active);
+ }
+ function statusLabel(row){return row.passed_ever?'Passed':row.attempts>0?'Retake Required':'Not Started';}
+ async function loadAssessments(){
+  myAssessments=await request('/rest/v1/my_assessment_progress?select=*&order=chapter.asc,title.asc&limit=1000');
+  $('assessment-list').replaceChildren();
+  for(const row of myAssessments){
+   const li=document.createElement('li');const button=document.createElement('button');
+   button.type='button';button.className='btn btn-ghost';
+   const label=statusLabel(row);
+   const score=row.attempts>0?` - highest score ${row.highest_percent}%`:'';
+   button.textContent=`${row.title}${row.chapter?' ('+row.chapter+')':''} - ${label}${score}`;
+   button.onclick=()=>action($('assessments-panel'),()=>openAssessment(row));
+   li.append(button);$('assessment-list').append(li);
+  }
+  show('assessments-empty',!myAssessments.length);
+ }
+ async function openAssessment(row){
+  const data=await request('/rest/v1/rpc/get_assessment_for_facilitator','POST',{p_assessment_id:row.assessment_id});
+  currentTake={assessment_id:row.assessment_id,...data};takeClientToken=crypto.randomUUID();
+  $('take-title').textContent=data.assessment.title;
+  $('take-chapter').textContent=data.assessment.chapter||'';
+  $('take-instructions').textContent=data.assessment.instructions||'';
+  $('take-progress').textContent=`${data.questions.length} question${data.questions.length===1?'':'s'}. A score of ${data.assessment.passing_percent}% or higher is needed to pass.`;
+  const container=$('assessment-questions');container.replaceChildren();
+  for(const q of data.questions){
+   const fieldset=document.createElement('fieldset');fieldset.className='question-block';
+   const legend=document.createElement('legend');legend.textContent=q.question_text;fieldset.append(legend);
+   for(const c of q.choices){
+    const wrap=document.createElement('label');wrap.className='choice-label';
+    const radio=document.createElement('input');radio.type='radio';radio.name=`q_${q.id}`;radio.value=c.id;radio.required=true;
+    wrap.append(radio,document.createTextNode(c.choice_text));fieldset.append(wrap);
+   }
+   container.append(fieldset);
+  }
+  setAssessmentMode(true);show('assessment-take',true);show('assessment-result',false);
+  $('take-title').focus();status('Assessment opened. Answer every question, then submit.');
+ }
+ function renderResult(result,assessmentTitle,chapter){
+  $('result-title').textContent=result.passed?'Assessment Passed':'Assessment Not Yet Passed';
+  const summary=$('result-summary');summary.replaceChildren();
+  for(const [label,value] of [
+   ['Assessment',`${assessmentTitle}${chapter?' ('+chapter+')':''}`],
+   ['Score',`${result.percent}% (${result.correct_count} of ${result.total_questions} correct)`],
+   ['Passing score required',`${result.passing_percent}%`],
+   ['Result',result.passed?'Passed':'Retake Required'],
+   ['Attempt number',String(result.attempt_number)],
+   ['Submitted',new Date(result.submitted_at).toLocaleString()],
+  ]){const p=document.createElement('p');p.textContent=`${label}: ${value}`;summary.append(p);}
+  const incorrect=$('result-incorrect');incorrect.replaceChildren();
+  const wrong=result.questions.filter(q=>!q.was_correct);
+  if(wrong.length){
+   const h=document.createElement('h3');h.textContent='Questions answered incorrectly';incorrect.append(h);
+   for(const q of wrong){
+    const p=document.createElement('p');
+    p.textContent=q.correct_choice_text?`${q.question_text} (Correct answer: ${q.correct_choice_text})`:q.question_text;
+    incorrect.append(p);
+   }
+  }
+  const message=$('result-message');message.replaceChildren();
+  const h=document.createElement('h3');
+  const p1=document.createElement('p');const p2=document.createElement('p');
+  if(result.passed){
+   h.textContent='Assessment Passed';
+   p1.textContent='Congratulations! You have successfully passed this assessment and demonstrated your understanding of the chapter material.';
+   p2.textContent='You may now continue to the next chapter of your facilitator training.';
+   show('retake-assessment',false);
+  }else{
+   h.textContent='Assessment Not Yet Passed';
+   p1.textContent=`A minimum score of ${result.passing_percent}% is required to successfully complete this assessment.`;
+   p2.textContent='Please revisit the chapter material, review the questions you answered incorrectly and retake the assessment when you are ready.';
+   show('retake-assessment',true);
+  }
+  message.append(h,p1,p2);
+  show('assessment-take',false);show('assessment-result',true);$('result-title').focus();
+ }
+ $('assessment-form').onsubmit=e=>{e.preventDefault();action($('assessment-form'),async()=>{
+  const answers=currentTake.questions.map(q=>{
+   const checked=$('assessment-form').querySelector(`input[name="q_${q.id}"]:checked`);
+   if(!checked)throw new Error('Please answer every question before submitting.');
+   return{question_id:q.id,choice_id:checked.value};
+  });
+  const result=await request('/rest/v1/rpc/submit_assessment_attempt','POST',{p_assessment_id:currentTake.assessment_id,p_answers:answers,p_client_token:takeClientToken});
+  renderResult(result,currentTake.assessment.title,currentTake.assessment.chapter);
+  await loadAssessments();
+ });};
+ $('cancel-assessment').onclick=()=>{if(busy)return;show('assessment-take',false);setAssessmentMode(false);status('Returned to your assessment list.');};
+ $('retake-assessment').onclick=()=>action($('assessment-result'),()=>openAssessment({assessment_id:currentTake.assessment_id}));
+ $('return-portal').onclick=()=>{show('assessment-take',false);show('assessment-result',false);setAssessmentMode(false);loadAssessments();status('Returned to your facilitator portal.');};
  async function history(){
   $('history').replaceChildren();
   const rows=await request(`/rest/v1/ceremonies?guest_id=eq.${encodeURIComponent(selected.id)}&select=*&order=ceremony_date.desc,created_at.desc&limit=1000`);
@@ -101,9 +197,12 @@
    const profiles=await request('/rest/v1/facilitators?select=name,active');
    if(profiles.length!==1 || !profiles[0].active)throw new Error('Your facilitator access is not active. Please contact Marla.');
    $('account-name').textContent=profiles[0].name;
-   await loadGuests();show('login',false);show('workspace',true);
+   await loadGuests();await loadAssessments();show('login',false);show('workspace',true);
    expiry=setTimeout(()=>{clearSession();status('Your session ended. Please sign in again.');},Math.max(0,(session.expires_in-30)*1000));
-   status('Welcome. Your guest list is ready.');
+   const deepLink=deepLinkChapter?myAssessments.find(row=>row.slug===deepLinkChapter):null;
+   if(deepLinkChapter && deepLink)await openAssessment(deepLink);
+   else if(deepLinkChapter)status('That assessment link is not part of your assigned training program. Contact Marla if this seems wrong.');
+   else status('Welcome. Your guest list is ready.');
   }catch(error){clearSession();throw error;}
  });};
  $('logout').onclick=async()=>{const pending=token?request('/auth/v1/logout','POST'):Promise.resolve();clearSession();try{await pending;}catch{}status('Signed out.');};

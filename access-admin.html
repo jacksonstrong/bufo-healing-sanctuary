@@ -46,7 +46,92 @@
 <p>Read the request in Jotform, then enter the person's name and email below. Use the same email they will use to sign&nbsp;in.</p>
 <form id="access-decision" class="panel"><h2>Choose their&nbsp;access</h2><label for="person-name">Full name</label><input id="person-name" required maxlength="200" autocomplete="off"><label for="person-email">Email address</label><input id="person-email" type="email" required maxlength="254" autocomplete="off"><label for="person-access">Access</label><select id="person-access"><option value="guest">Guest: guest resources</option><option value="facilitator">Facilitator: both portals</option><option value="declined">Decline or revoke both portals</option></select><p>Facilitators can use all guest resources and their own private tracker. They cannot open another facilitator's guest&nbsp;records.</p><button class="btn btn-ember" type="submit">Save access&nbsp;decision</button></form>
 <p id="decision-result" role="status"></p><p>Saving a guest or facilitator decision automatically emails them a sign-in code from portal@bufohealingsanctuary.com. They enter their email and that code at <a href="/guest-portal">the guest portal</a> or <a href="/portal">the facilitator portal</a> to get in, no password needed. If a code expires or gets lost, use Resend code&nbsp;below.</p>
-<h2>Saved access&nbsp;decisions</h2><button class="btn btn-ghost" id="admin-refresh">Refresh&nbsp;list</button><div id="access-list"></div></section></div></div></main>
+<h2>Saved access&nbsp;decisions</h2><button class="btn btn-ghost" id="admin-refresh">Refresh&nbsp;list</button><div id="access-list"></div>
+
+<h2>Assessment&nbsp;management</h2>
+<p>Create and manage facilitator assessments here. Place each assessment's link inside the matching Skool classroom&nbsp;module.</p>
+
+<div class="panel"><h3>Training&nbsp;programs</h3>
+<div id="program-list"></div>
+<form id="program-form"><label for="program-name">New program&nbsp;name</label><input id="program-name" maxlength="200" required autocomplete="off" placeholder="e.g. Iboga Total Alkaloid Facilitator Training"><div class="actions"><button class="btn btn-ghost" type="submit">Add training&nbsp;program</button></div></form>
+</div>
+
+<div class="panel"><h3>Assign a facilitator's training&nbsp;program</h3>
+<p>Each facilitator only sees assessments for the program you assign&nbsp;them.</p>
+<form id="assign-program-form">
+<label for="assign-email">Facilitator&nbsp;email</label><input id="assign-email" type="email" required maxlength="254" autocomplete="off">
+<label for="assign-program">Training&nbsp;program</label><select id="assign-program"></select>
+<div class="actions"><button class="btn btn-ghost" type="submit">Save&nbsp;assignment</button></div>
+</form>
+<p id="assign-result" role="status"></p>
+</div>
+
+<div class="panel"><h3 id="assessments-heading">Assessments</h3>
+<label for="filter-program">Training&nbsp;program</label><select id="filter-program"></select>
+<div id="assessment-admin-list"></div>
+<button class="btn btn-ghost" type="button" id="new-assessment">Create new&nbsp;assessment</button>
+</div>
+
+<div class="panel" id="assessment-editor" hidden>
+<h3 id="editor-heading">New&nbsp;assessment</h3>
+<form id="assessment-meta-form">
+<label for="meta-program">Training&nbsp;program</label><select id="meta-program" required></select>
+<label for="meta-title">Assessment&nbsp;title</label><input id="meta-title" required maxlength="200" autocomplete="off">
+<label for="meta-chapter">Chapter&nbsp;label (optional)</label><input id="meta-chapter" maxlength="100" autocomplete="off" placeholder="e.g. Chapter 3">
+<label for="meta-slug">Link&nbsp;ending</label><input id="meta-slug" required maxlength="80" pattern="[a-z0-9-]+" autocomplete="off" placeholder="chapter-03">
+<label for="meta-instructions">Instructions shown to&nbsp;facilitators</label><textarea id="meta-instructions" maxlength="5000"></textarea>
+<label for="meta-passing">Passing&nbsp;percentage</label><input id="meta-passing" type="number" min="1" max="100" step="1" required value="80">
+<label><input type="checkbox" id="meta-randomize"> Randomize answer choice&nbsp;order</label>
+<label><input type="checkbox" id="meta-reveal"> Show the correct answer after&nbsp;grading</label>
+<div class="actions"><button class="btn btn-ember" type="submit">Save assessment&nbsp;details</button><button class="btn btn-ghost" type="button" id="close-editor">Close</button></div>
+</form>
+<p id="meta-result" role="status"></p>
+
+<div id="assessment-tools" hidden>
+<div class="actions">
+<button class="btn btn-ghost" type="button" id="publish-assessment">Publish</button>
+<button class="btn btn-ghost" type="button" id="unpublish-assessment">Unpublish (move to draft)</button>
+<button class="btn btn-ghost" type="button" id="archive-assessment">Archive</button>
+<button class="btn btn-ghost" type="button" id="duplicate-assessment">Duplicate</button>
+<button class="btn btn-ghost" type="button" id="copy-link">Copy assessment&nbsp;link</button>
+</div>
+<p id="assessment-link-preview"></p>
+
+<h3>Bulk import (copy and paste from ChatGPT or&nbsp;Claude)</h3>
+<p>Paste a full assessment using this format, then choose Import. Review the preview carefully before&nbsp;publishing.</p>
+<pre class="note">Program: Bufo Alvarius Facilitator Training
+Title: Welcome &amp; Introduction
+Passing Score: 80
+Question: What is the first step of the journey?
+A. Preparation
+B. Integration
+C. Ceremony
+D. Screening
+Correct Answer: A</pre>
+<textarea id="bulk-import-text" rows="10" placeholder="Paste the full assessment text here"></textarea>
+<div class="actions"><button class="btn btn-ghost" type="button" id="import-assessment">Import Assessment</button></div>
+<p id="import-errors" role="alert"></p>
+
+<h3>Questions</h3>
+<div id="question-editor"></div>
+<div class="actions"><button class="btn btn-ghost" type="button" id="add-question">Add question</button></div>
+<div class="actions">
+<button class="btn btn-ghost" type="button" id="preview-assessment">Preview Assessment</button>
+<button class="btn btn-ghost" type="button" id="save-draft">Save as Draft</button>
+<button class="btn btn-ember" type="button" id="save-publish">Save and Publish</button>
+</div>
+<p id="questions-result" role="status"></p>
+<div id="assessment-preview" hidden></div>
+</div>
+</div>
+
+<div class="panel" id="submissions-panel" hidden>
+<h3>Submissions for <span id="submissions-title"></span></h3>
+<button class="btn btn-ghost" type="button" id="export-csv">Export results to CSV</button>
+<div id="submissions-list"></div>
+</div>
+
+</section></div></div></main>
 
 <footer>
   <div class="wrap">

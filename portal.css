@@ -25,3 +25,10 @@
 .portal .pwd-toggle{position:absolute;right:4px;top:0;bottom:0;background:none;border:0;color:var(--pine);font:inherit;font-weight:600;font-size:14px;padding:0 12px;cursor:pointer}
 .portal fieldset{min-width:0;border:0;padding:0}
 .portal #access-list .panel{overflow-wrap:anywhere}
+
+.portal .question-block{border:0;padding:0;margin-top:26px}
+.portal .question-block legend{font-weight:600;font-size:19px;padding:0}
+.portal .choice-label{display:block;font-weight:400;margin:10px 0;font-size:17px}
+.portal .choice-label input{margin-right:10px;width:auto}
+.portal #result-incorrect p,.portal #submissions-list p{padding:10px 0;border-bottom:1px solid var(--line)}
+.portal pre{white-space:pre-wrap;font-family:inherit;font-size:14px}

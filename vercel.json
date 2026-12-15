@@ -1,6 +1,12 @@
 {
     "cleanUrls":  true,
     "trailingSlash":  false,
+    "rewrites":  [
+                      {
+                          "source":  "/facilitator/assessments/:program/:slug",
+                          "destination":  "/portal?program=:program&chapter=:slug"
+                      }
+                  ],
     "redirects":  [
                       {
                           "source":  "/about-5",

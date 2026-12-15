@@ -74,7 +74,35 @@
   <div class="actions"><a class="btn btn-ember" href="https://docs.google.com/document/d/1S5nMFAJW-8ByFqaAYjG5QRmF9jpajm8K2AYNFUo7mew/edit?usp=sharing" target="_blank" rel="noopener noreferrer" aria-describedby="documents-note">Open waivers and&nbsp;documents</a></div>
   <p id="documents-note">Use the Google account Marla has approved. If Google asks you to request access, send your request&nbsp;there.</p>
  </div>
- <div class="panel"><h3>Your&nbsp;guests</h3>
+ <div class="panel" id="assessments-panel" aria-labelledby="assessments-title">
+  <h3 id="assessments-title">Assessments &amp; Results</h3>
+  <p id="assessments-intro">Complete each chapter assessment for your training program. You can retake any assessment as many times as you&nbsp;need.</p>
+  <p id="assessments-empty" hidden>You are not yet assigned to a training program for assessments. Contact Marla if you expect to see assessments&nbsp;here.</p>
+  <ul id="assessment-list" class="guest-list"></ul>
+ </div>
+ <div id="assessment-take" hidden aria-labelledby="take-title">
+  <h2 id="take-title" tabindex="-1"></h2>
+  <p id="take-chapter"></p>
+  <p id="take-instructions"></p>
+  <p id="take-progress" role="status"></p>
+  <form id="assessment-form" class="panel">
+   <div id="assessment-questions"></div>
+   <p class="note">Answer every question, then choose Submit&nbsp;Assessment.</p>
+   <div class="actions"><button id="submit-assessment" class="btn btn-ember" type="submit">Submit Assessment</button><button id="cancel-assessment" class="btn btn-ghost" type="button">Back to&nbsp;list</button></div>
+  </form>
+ </div>
+ <div id="assessment-result" hidden aria-labelledby="result-title">
+  <h2 id="result-title" tabindex="-1"></h2>
+  <div class="panel" id="result-summary"></div>
+  <div id="result-incorrect"></div>
+  <div class="panel" id="result-message"></div>
+  <div class="actions">
+   <button id="retake-assessment" class="btn btn-ember" type="button" hidden>Retake Assessment</button>
+   <a id="return-training" class="btn btn-ghost" href="https://www.skool.com/sacred-light-of-eternal-being-7896/classroom" target="_blank" rel="noopener noreferrer">Return to Training</a>
+   <button id="return-portal" class="btn btn-ghost" type="button">Return to Facilitator Portal</button>
+  </div>
+ </div>
+ <div class="panel" id="guests-panel"><h3>Your&nbsp;guests</h3>
  <p>Add each guest you work with here. Click a guest's name to keep a private record of their ceremony and&nbsp;medicine.</p>
  <label for="search">Find a guest by name</label><input type="search" id="search" autocomplete="off">
  <p id="guest-count" role="status"></p><ul id="guest-list" class="guest-list"></ul>
@@ -97,7 +125,7 @@
  </form>
  <h3>Previous&nbsp;entries</h3><p id="history-note"></p><div id="history"></div>
  </div>
-<section aria-labelledby="dues-title"><div class="panel">
+<section id="dues-section" aria-labelledby="dues-title"><div class="panel">
  <div class="eyebrow">Sanctuary&nbsp;membership</div><h2 id="dues-title">Annual donation&nbsp;dues</h2>
  <p>Your facilitator membership donation is $150, valid for 12 months. Include “Facilitator Membership” and your name in the payment&nbsp;note.</p>
  <div class="actions"><a class="btn btn-ember" href="https://www.venmo.com/u/bufohealingsanctuary" target="_blank" rel="noopener noreferrer">Pay with Venmo</a><a class="btn btn-ghost" href="https://cash.app/$bufohealingsanctuary" target="_blank" rel="noopener noreferrer">Pay with Cash App</a></div>
@@ -151,6 +179,6 @@
 
 <script src="/site.js"></script>
 <script src="/portal-config.js"></script>
-<script src="/portal.js?v=2"></script>
+<script src="/portal.js?v=3"></script>
 </body>
 </html>
