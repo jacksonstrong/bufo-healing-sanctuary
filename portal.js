@@ -80,7 +80,9 @@
  async function loadAssessments(){
   myAssessments=await request('/rest/v1/my_assessment_progress?select=*&order=chapter.asc,title.asc&limit=1000');
   $('assessment-list').replaceChildren();
-  for(const row of myAssessments){
+  const deepLink=deepLinkChapter?myAssessments.find(row=>row.slug===deepLinkChapter):null;
+  const visible=deepLink?[deepLink]:[];
+  for(const row of visible){
    const li=document.createElement('li');const button=document.createElement('button');
    button.type='button';button.className='btn btn-ghost';
    const label=statusLabel(row);
@@ -89,7 +91,12 @@
    button.onclick=()=>action($('assessments-panel'),()=>openAssessment(row));
    li.append(button);$('assessment-list').append(li);
   }
-  show('assessments-empty',!myAssessments.length);
+  show('assessments-empty',!visible.length);
+  $('assessments-empty').textContent=!myAssessments.length
+   ?'You are not yet assigned to a training program for assessments. Contact Marla if you expect to see assessments here.'
+   :deepLinkChapter && !deepLink
+   ?'That assessment link is not part of your assigned training program. Contact Marla if this seems wrong.'
+   :'Your trainer will send you a link to each assessment as you reach it in your training. Open that link to begin.';
  }
  async function openAssessment(row){
   const data=await request('/rest/v1/rpc/get_assessment_for_facilitator','POST',{p_assessment_id:row.assessment_id});
