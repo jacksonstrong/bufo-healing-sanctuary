@@ -96,7 +96,7 @@
    ?'You are not yet assigned to a training program for assessments. Contact Marla if you expect to see assessments here.'
    :deepLinkChapter && !deepLink
    ?'That assessment link is not part of your assigned training program. Contact Marla if this seems wrong.'
-   :'Your trainer will send you a link to each assessment as you reach it in your training. Open that link to begin.';
+   :'Find the assessment link in that chapter’s training module and open it from there to begin.';
  }
  async function openAssessment(row){
   const data=await request('/rest/v1/rpc/get_assessment_for_facilitator','POST',{p_assessment_id:row.assessment_id});
