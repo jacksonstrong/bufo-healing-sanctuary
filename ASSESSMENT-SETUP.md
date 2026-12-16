@@ -28,8 +28,9 @@ Supabase project, Vercel project, and Resend account - no new paid service.
 6. **Create a training program** in `/access-admin` ("Training programs"
    panel), e.g. "Bufo Alvarius Facilitator Training".
 7. **Assign each facilitator to that program** in the same page ("Assign a
-   facilitator's training program"), by their email. A facilitator with no
-   program assigned sees no assessments yet.
+   facilitator's training programs"), by their email. A facilitator can be
+   assigned to more than one program at once; one with no program assigned
+   sees no assessments yet.
 8. **Build the prototype assessment** ("Bufo Alvarius - Welcome &
    Introduction") using Import Assessment (paste the 10 questions) or the
    manual question editor, then Save as Draft and Preview it before

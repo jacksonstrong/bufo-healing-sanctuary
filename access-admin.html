@@ -56,12 +56,12 @@
 <form id="program-form"><label for="program-name">New program&nbsp;name</label><input id="program-name" maxlength="200" required autocomplete="off" placeholder="e.g. Iboga Total Alkaloid Facilitator Training"><div class="actions"><button class="btn btn-ghost" type="submit">Add training&nbsp;program</button></div></form>
 </div>
 
-<div class="panel"><h3>Assign a facilitator's training&nbsp;program</h3>
-<p>Each facilitator only sees assessments for the program you assign&nbsp;them.</p>
+<div class="panel"><h3>Assign a facilitator's training&nbsp;programs</h3>
+<p>A facilitator can be enrolled in more than one training program at a time. Add or remove one program at a&nbsp;time.</p>
 <form id="assign-program-form">
 <label for="assign-email">Facilitator&nbsp;email</label><input id="assign-email" type="email" required maxlength="254" autocomplete="off">
 <label for="assign-program">Training&nbsp;program</label><select id="assign-program"></select>
-<div class="actions"><button class="btn btn-ghost" type="submit">Save&nbsp;assignment</button></div>
+<div class="actions"><button class="btn btn-ghost" type="submit" id="assign-program-add">Add&nbsp;program</button><button class="btn btn-ghost" type="button" id="assign-program-remove">Remove&nbsp;program</button></div>
 </form>
 <p id="assign-result" role="status"></p>
 <h4>Facilitators and their&nbsp;programs</h4>

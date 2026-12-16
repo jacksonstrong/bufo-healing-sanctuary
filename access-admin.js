@@ -112,12 +112,13 @@
   }
  }
  async function loadFacilitatorRoster(){
-  const rows=await call('/rest/v1/facilitators?select=name,active,assessment_programs(name)&order=name.asc&limit=1000','GET');
+  const rows=await call('/rest/v1/facilitators?select=name,active,facilitator_programs(assessment_programs(name))&order=name.asc&limit=1000','GET');
   $('facilitator-roster').replaceChildren();
   if(!rows.length){$('facilitator-roster').textContent='No facilitators yet.';return;}
   for(const r of rows){
    const p=document.createElement('p');
-   const program=r.assessment_programs?r.assessment_programs.name:'Not assigned to a program';
+   const names=r.facilitator_programs.map(fp=>fp.assessment_programs.name);
+   const program=names.length?names.join(', '):'Not assigned to a program';
    p.textContent=`${r.name} — ${program}${r.active?'':' (inactive)'}`;
    $('facilitator-roster').append(p);
   }
@@ -130,10 +131,18 @@
  $('assign-program-form').onsubmit=event=>{event.preventDefault();action(async()=>{
   const email=$('assign-email').value.trim(),program_id=$('assign-program').value;
   if(!program_id)throw new Error('Add a training program first.');
-  const result=await call('/rest/v1/rpc/admin_set_facilitator_program','POST',{p_email:email,p_program_id:program_id});
+  const result=await call('/rest/v1/rpc/admin_add_facilitator_program','POST',{p_email:email,p_program_id:program_id});
   $('assign-result').textContent=result;status('Assignment saved.');
   await loadFacilitatorRoster();
  });};
+ $('assign-program-remove').onclick=()=>action(async()=>{
+  const email=$('assign-email').value.trim(),program_id=$('assign-program').value;
+  if(!email)throw new Error('Enter a facilitator email first.');
+  if(!program_id)throw new Error('Choose a training program first.');
+  const result=await call('/rest/v1/rpc/admin_remove_facilitator_program','POST',{p_email:email,p_program_id:program_id});
+  $('assign-result').textContent=result;status('Assignment removed.');
+  await loadFacilitatorRoster();
+ });
 
  function assessmentLink(a){
   const program=programs.find(p=>p.id===a.program_id);

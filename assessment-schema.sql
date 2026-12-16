@@ -23,7 +23,13 @@ create table public.assessment_programs (
  created_at timestamptz not null default now()
 );
 
-alter table public.facilitators add column if not exists program_id uuid references public.assessment_programs(id);
+-- A facilitator may be enrolled in more than one training program at a time.
+create table public.facilitator_programs (
+ facilitator_id uuid not null references public.facilitators(id),
+ program_id uuid not null references public.assessment_programs(id),
+ created_at timestamptz not null default now(),
+ primary key (facilitator_id, program_id)
+);
 
 create table public.assessments (
  id uuid primary key default gen_random_uuid(),
@@ -100,6 +106,7 @@ create index attempts_facilitator on public.assessment_attempts(facilitator_id, 
 create index answers_attempt on public.assessment_answers(attempt_id);
 
 alter table public.assessment_programs enable row level security;
+alter table public.facilitator_programs enable row level security;
 alter table public.assessments enable row level security;
 alter table public.assessment_questions enable row level security;
 alter table public.assessment_choices enable row level security;
@@ -117,13 +124,24 @@ create policy admin_manage_programs on public.assessment_programs for all to aut
  using (auth.uid() = 'ee5f61fc-bb15-4da6-86fa-f0d45724f33a'::uuid)
  with check (auth.uid() = 'ee5f61fc-bb15-4da6-86fa-f0d45724f33a'::uuid);
 
--- Assessments: a facilitator may see only published assessments in their
--- own assigned program. Marla can see and manage every assessment. Never
--- deleted (archive instead), so grant no delete at all.
+-- Facilitator-program enrollments: only Marla manages or reads these
+-- directly (the admin facilitator roster embeds this table). Facilitators
+-- never need direct access - every check against their own enrollment goes
+-- through a security-definer function/view instead.
+revoke all on public.facilitator_programs from anon, authenticated;
+grant select on public.facilitator_programs to authenticated;
+create policy admin_reads_facilitator_programs on public.facilitator_programs for select to authenticated
+ using (auth.uid() = 'ee5f61fc-bb15-4da6-86fa-f0d45724f33a'::uuid);
+
+-- Assessments: a facilitator may see only published assessments in a
+-- program they are enrolled in. Marla can see and manage every assessment.
+-- Never deleted (archive instead), so grant no delete at all.
 grant select, insert, update on public.assessments to authenticated;
 create policy read_own_program_assessments on public.assessments for select to authenticated
  using (status = 'published' and exists(
-  select 1 from public.facilitators f where f.id = auth.uid() and f.active and f.program_id = assessments.program_id));
+  select 1 from public.facilitators f
+  join public.facilitator_programs fp on fp.facilitator_id = f.id
+  where f.id = auth.uid() and f.active and fp.program_id = assessments.program_id));
 create policy admin_manage_assessments on public.assessments for all to authenticated
  using (auth.uid() = 'ee5f61fc-bb15-4da6-86fa-f0d45724f33a'::uuid)
  with check (auth.uid() = 'ee5f61fc-bb15-4da6-86fa-f0d45724f33a'::uuid);
@@ -156,9 +174,9 @@ create policy own_or_admin_answers on public.assessment_answers for select to au
 
 -- Let Marla see every facilitator (to label submissions by name in the
 -- review and CSV export below). Program assignment itself goes through
--- admin_set_facilitator_program further down, since the admin UI only has
--- a facilitator's email, never their uuid. Facilitators still only ever
--- see their own row.
+-- admin_add_facilitator_program/admin_remove_facilitator_program further
+-- down, since the admin UI only has a facilitator's email, never their
+-- uuid. Facilitators still only ever see their own row.
 create policy admin_reads_all_facilitators on public.facilitators for select to authenticated
  using (auth.uid() = 'ee5f61fc-bb15-4da6-86fa-f0d45724f33a'::uuid);
 
@@ -191,7 +209,8 @@ create view public.my_assessment_progress with (security_invoker = true) as
   max(att.submitted_at) as last_submitted_at
  from public.assessments a
  join public.assessment_programs p on p.id = a.program_id
- join public.facilitators f on f.program_id = a.program_id and f.id = auth.uid() and f.active
+ join public.facilitators f on f.id = auth.uid() and f.active
+ join public.facilitator_programs fp on fp.facilitator_id = f.id and fp.program_id = a.program_id
  left join public.assessment_attempts att on att.assessment_id = a.id and att.facilitator_id = f.id
  where a.status = 'published'
  group by a.id, a.program_id, p.name, a.slug, a.title, a.chapter, a.passing_percent, f.id;
@@ -230,7 +249,7 @@ begin
  end if;
  select * into a from public.assessments where id = p_assessment_id and status = 'published';
  if a.id is null then raise exception 'This assessment is not available.' using errcode = '42501'; end if;
- if fac.program_id is distinct from a.program_id then
+ if not exists(select 1 from public.facilitator_programs fp where fp.facilitator_id = fac.id and fp.program_id = a.program_id) then
   raise exception 'This assessment is not part of your assigned training program.' using errcode = '42501';
  end if;
 
@@ -285,7 +304,7 @@ begin
  if fac.id is null or not fac.active then raise exception 'Your facilitator access is not active.' using errcode = '42501'; end if;
  select * into a from public.assessments where id = p_assessment_id and status = 'published';
  if a.id is null then raise exception 'This assessment is not available.' using errcode = '42501'; end if;
- if fac.program_id is distinct from a.program_id then
+ if not exists(select 1 from public.facilitator_programs fp where fp.facilitator_id = fac.id and fp.program_id = a.program_id) then
   raise exception 'This assessment is not part of your assigned training program.' using errcode = '42501';
  end if;
 
@@ -481,8 +500,9 @@ revoke all on function public.admin_duplicate_assessment(uuid, text, text) from 
 grant execute on function public.admin_duplicate_assessment(uuid, text, text) to authenticated;
 
 -- Admin-only: looks a facilitator up by email (the admin UI never has their
--- uuid) and assigns their training program.
-create function public.admin_set_facilitator_program(p_email text, p_program_id uuid)
+-- uuid) and enrolls them in one more training program, alongside any they
+-- are already in.
+create function public.admin_add_facilitator_program(p_email text, p_program_id uuid)
 returns text language plpgsql security definer set search_path = '' as $$
 declare target_id uuid; fac_name text;
 begin
@@ -491,12 +511,33 @@ begin
  end if;
  select id into target_id from auth.users where lower(email) = lower(trim(p_email));
  if target_id is null then return 'No account exists yet for that email.'; end if;
- update public.facilitators set program_id = p_program_id where id = target_id returning name into fac_name;
+ select name into fac_name from public.facilitators where id = target_id;
  if fac_name is null then return 'That email is not an approved facilitator yet.'; end if;
+ insert into public.facilitator_programs(facilitator_id, program_id) values (target_id, p_program_id)
+  on conflict do nothing;
  return 'Assigned ' || fac_name || ' to the selected training program.';
 end $$;
-revoke all on function public.admin_set_facilitator_program(text, uuid) from public, anon;
-grant execute on function public.admin_set_facilitator_program(text, uuid) to authenticated;
+revoke all on function public.admin_add_facilitator_program(text, uuid) from public, anon;
+grant execute on function public.admin_add_facilitator_program(text, uuid) to authenticated;
+
+-- Admin-only: the reverse of the above - removes one enrollment without
+-- touching any others the facilitator has.
+create function public.admin_remove_facilitator_program(p_email text, p_program_id uuid)
+returns text language plpgsql security definer set search_path = '' as $$
+declare target_id uuid; fac_name text;
+begin
+ if auth.uid() <> 'ee5f61fc-bb15-4da6-86fa-f0d45724f33a'::uuid then
+  raise exception 'Only the administrator can change training program assignments.' using errcode = '42501';
+ end if;
+ select id into target_id from auth.users where lower(email) = lower(trim(p_email));
+ if target_id is null then return 'No account exists yet for that email.'; end if;
+ select name into fac_name from public.facilitators where id = target_id;
+ if fac_name is null then return 'That email is not an approved facilitator yet.'; end if;
+ delete from public.facilitator_programs where facilitator_id = target_id and program_id = p_program_id;
+ return 'Removed ' || fac_name || ' from the selected training program.';
+end $$;
+revoke all on function public.admin_remove_facilitator_program(text, uuid) from public, anon;
+grant execute on function public.admin_remove_facilitator_program(text, uuid) to authenticated;
 
 -- Fires once per saved attempt. Looks up the facilitator's email itself
 -- (the same trick apply_sanctuary_access already uses for auth.users) and
