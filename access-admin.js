@@ -142,7 +142,7 @@
  async function loadAssessmentList(){
   const programId=$('filter-program').value;
   const filter=programId?`&program_id=eq.${encodeURIComponent(programId)}`:'';
-  const rows=await call(`/rest/v1/assessments?select=*,assessment_questions(count)${filter}&order=created_at.desc&limit=1000`,'GET');
+  const rows=await call(`/rest/v1/assessments?select=*,assessment_questions(count)${filter}&assessment_questions.active=eq.true&order=created_at.desc&limit=1000`,'GET');
   $('assessment-admin-list').replaceChildren();
   for(const a of rows){
    const program=programs.find(p=>p.id===a.program_id);
