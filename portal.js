@@ -4,7 +4,8 @@
  const config = window.PORTAL_CONFIG || {};
  let token = '', guests = [], selected = null, expiry, entryId = null, editingId = null, extraMedicines = [], busy = false, sessionVersion = 0, pendingEmail = '';
  let myAssessments = [], currentTake = null, takeClientToken = '';
- const deepLinkChapter = new URLSearchParams(location.search).get('chapter');
+ const chapterPathMatch = location.pathname.match(/^\/facilitator\/assessments\/[^/]+\/([^/]+)\/?$/);
+ const deepLinkChapter = chapterPathMatch ? decodeURIComponent(chapterPathMatch[1]) : new URLSearchParams(location.search).get('chapter');
  const status = message => { $('status').textContent = message; };
  const show = (id, yes) => { $(id).hidden = !yes; };
  const value = name => $('entry-form').elements.namedItem(name).value.trim();
