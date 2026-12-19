@@ -28,3 +28,20 @@
 
 .portal #submissions-list p{padding:10px 0;border-bottom:1px solid var(--line)}
 .portal pre{white-space:pre-wrap;font-family:inherit;font-size:14px}
+
+
+/* Guest medicine journal, using the existing portal palette and fields. */
+.microdose { min-width: 0; }
+.microdose form { margin-top: 24px; }
+.microdose fieldset { margin-top: 28px; border-top: 1px solid var(--line); padding-top: 18px; }
+.microdose legend { padding-right: 12px; font: 400 24px/1.2 var(--serif); color: var(--pine); }
+.microdose .microdose-help { font-size: 17px; color: var(--ink-soft); margin-top: 6px; }
+.microdose .microdose-status { margin-top: 20px; color: var(--pine); font-weight: 600; overflow-wrap: anywhere; }
+.microdose .microdose-history { margin-top: 32px; border-top: 1px solid var(--line); padding-top: 24px; }
+.microdose .microdose-row { border-bottom: 1px solid var(--line); padding: 16px 0; overflow-wrap: anywhere; }
+.microdose .microdose-row summary { cursor: pointer; font-weight: 600; }
+.microdose .microdose-row dt { font-size: 17px; font-weight: 600; margin-top: 12px; }
+.microdose .microdose-row dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.microdose .microdose-row dl { margin: 14px 0; }
+.microdose input, .microdose select, .microdose textarea { max-width: 100%; }
+.microdose .fields > div { min-width: 0; }

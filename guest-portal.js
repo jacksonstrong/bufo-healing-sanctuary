@@ -2,8 +2,10 @@
  'use strict';
  const $ = id => document.getElementById(id), config = window.PORTAL_CONFIG;
  let token = '', timer, generation = 0, busy = false, pendingEmail = '';
+ const tracker = window.MicrodoseTracker;
  const status = text => { $('guest-status').textContent = text; };
  function clear() {
+  tracker?.reset();
   token = ''; generation++; clearTimeout(timer); pendingEmail = '';
   $('guest-content').hidden = true; $('guest-login').hidden = false;
   $('guest-email-form').hidden = false; $('guest-code-form').hidden = true;
@@ -65,6 +67,7 @@
    throw error;
   }
   token = session.access_token;
+  tracker?.start(session);
   $('guest-login').hidden = true; $('guest-content').hidden = false;
   $('guest-code').value = '';
   timer = setTimeout(() => { clear(); status('Please sign in again.'); }, Math.max(0, session.expires_in - 30) * 1000);
@@ -93,3 +96,4 @@
  window.addEventListener('pageshow', event => { if (event.persisted) clear(); });
  if (!config?.guestEnabled) status('Guest sign-in is being prepared. Please contact Marla for access.');
 })();
+
