@@ -2,6 +2,7 @@ tracker-working/
 output/
 *.sql
 PORTAL-SETUP.md
+MICRODOSE-TRACKER-SETUP.md
 AGENTS.md
 form-check.md
 _template.html

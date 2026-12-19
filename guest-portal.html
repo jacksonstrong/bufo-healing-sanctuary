@@ -75,9 +75,31 @@
 <p>Complete the Iboga TA microdosing program&nbsp;waiver.</p>
 <div class="actions"><a class="btn btn-ember" href="https://form.jotform.com/261504679222053" target="_blank" rel="noopener noreferrer">Microdosing&nbsp;Waiver</a></div>
 <p class="note">Completing a waiver does not confirm that you are approved for the program. Health screening and medication review are part of preparation. Not everyone is a&nbsp;fit.</p></div>
-<div class="panel"><h3>Microdosing&nbsp;Tracker</h3>
-<p>If you are enrolled in our Iboga TA microdosing program, log your doses and how you are feeling&nbsp;here.</p>
-<div class="actions"><a class="btn btn-ember" href="https://form.jotform.com/261506549804057" target="_blank" rel="noopener noreferrer">Microdosing&nbsp;Tracker</a></div></div>
+<div class="panel" id="microdose-card"><h3>Microdose Medicine&nbsp;Tracker</h3>
+<p>For guests enrolled in our Iboga TA or Huachuma program. Record your experiences on dosing and rest days, reflect on what you notice, and prepare for your integration&nbsp;session.</p>
+<div class="actions"><button id="microdose-open" class="btn btn-ember" type="button" aria-expanded="false" aria-controls="microdose-area">Open your&nbsp;tracker</button>
+<a class="btn btn-ghost" href="https://calendly.com/bufohealingsanctuary/integration-coaching-" target="_blank" rel="noopener noreferrer">Book an integration&nbsp;session</a></div>
+<div id="microdose-area" class="microdose" hidden>
+<p class="note">This journal is for reflection and recording experiences, not medical or dosing advice. Marla can review submitted entries. Drafts are private to your account. The tracker is not monitored in real time. If you need urgent medical help, contact emergency&nbsp;services.</p>
+<p id="microdose-status" class="microdose-status" role="status" aria-live="polite"></p>
+<form id="microdose-form" hidden>
+<h3 id="microdose-form-title">New journal&nbsp;entry</h3>
+<div id="microdose-fields"></div>
+<div class="actions">
+<button type="submit" class="btn btn-ember" id="microdose-submit">Submit journal&nbsp;entry</button>
+<button type="button" class="btn btn-ghost" id="microdose-draft">Save as&nbsp;draft</button>
+<button type="button" class="btn btn-ghost" id="microdose-new">Start a new&nbsp;entry</button>
+</div></form>
+<div class="microdose-history"><h3>Your tracking&nbsp;history</h3><div id="microdose-history"></div>
+<div class="actions"><button id="microdose-refresh" class="btn btn-ghost" type="button">Refresh&nbsp;history</button><button id="microdose-more" class="btn btn-ghost" type="button" hidden>Load more&nbsp;entries</button></div></div>
+</div></div>
+<div class="panel microdose" id="microdose-review" hidden>
+<h3>Guest tracker&nbsp;review</h3>
+<p>Marla's private review of submitted guest entries. Unsubmitted drafts are not&nbsp;included.</p>
+<p id="microdose-review-status" role="status" aria-live="polite"></p>
+<div id="microdose-review-list"></div>
+<div class="actions"><button id="microdose-review-refresh" class="btn btn-ember" type="button">Load submitted&nbsp;entries</button><button id="microdose-review-more" class="btn btn-ghost" type="button" hidden>Load&nbsp;more</button></div>
+</div>
 <p>With love and gratitude,<br><b>Marla Lindner</b><br>Bufo Healing&nbsp;Sanctuary</p>
 </section></div></div>
 
@@ -123,5 +145,5 @@
 </footer>
 
 <script src="/site.js"></script>
-<script src="/portal-config.js"></script><script src="/guest-portal.js"></script></body>
+<script src="/portal-config.js"></script><script src="/microdose-tracker.js"></script><script src="/guest-portal.js"></script></body>
 </html>

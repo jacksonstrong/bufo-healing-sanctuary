@@ -1,10 +1,12 @@
 (() => {
  'use strict';
  const $ = id => document.getElementById(id), config = window.PORTAL_CONFIG;
+ const tracker = window.MicrodoseTracker;
  let token = '', timer, generation = 0, busy = false, pendingEmail = '';
  const status = text => { $('guest-status').textContent = text; };
  function clear() {
   token = ''; generation++; clearTimeout(timer); pendingEmail = '';
+  tracker?.reset();
   $('guest-content').hidden = true; $('guest-login').hidden = false;
   $('guest-email-form').hidden = false; $('guest-code-form').hidden = true;
   $('guest-code').value = '';
@@ -65,6 +67,7 @@
    throw error;
   }
   token = session.access_token;
+  tracker?.start(session);
   $('guest-login').hidden = true; $('guest-content').hidden = false;
   $('guest-code').value = '';
   timer = setTimeout(() => { clear(); status('Please sign in again.'); }, Math.max(0, session.expires_in - 30) * 1000);
